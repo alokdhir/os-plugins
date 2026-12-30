@@ -24,7 +24,7 @@
 # POSSIBILITY OF SUCH DAMAGE.
 
 # Build the os-loupe, os-eero and os-probes packages on an OPNsense box and publish them to the package repository
-# at https://pkgs.dhir.net/ (an S3 bucket behind CloudFront), with this README as its front page.
+# at https://pkgs.dhir.net/os-plugins/ (an S3 bucket behind CloudFront), with this README as its front page.
 #
 #   SSH="ssh -i key" ROUTER=user@router tools/publish.sh
 #
@@ -47,7 +47,7 @@ PLUGINS=${PLUGINS_DIR:-$HERE/../opnsense-plugins}
 # the repository index is signed with this key; routers check it against dhir-os-plugins.pub
 KEY=${SIGNING_KEY:-$HOME/.config/opnsense/dhir-os-plugins.key}
 [ -r "$KEY" ] || { echo "no signing key at $KEY (set SIGNING_KEY)" >&2; exit 1; }
-BUCKET=${BUCKET:-pkgs-dhir-net}
+DEST=${DEST:-s3://pkgs-dhir-net/os-plugins}
 for tool in aws gh; do
     command -v $tool >/dev/null || { echo "$tool is not installed" >&2; exit 1; }
 done
@@ -86,7 +86,7 @@ cat > "$WORK/plugins/samever.sh" <<'CHECK'
 set -e
 for pkg in repo/All/*.pkg; do
     name=$(basename "$pkg")
-    fetch -qo "old-$name" "https://pkgs.dhir.net/repo/All/$name" 2>/dev/null || continue
+    fetch -qo "old-$name" "https://pkgs.dhir.net/os-plugins/repo/All/$name" 2>/dev/null || continue
     # the version file records the commit built from: it changes with every commit, plugin files or not
     same() { tar -xOf "$1" --exclude '+*' --exclude '*/opnsense/version/*' 2>/dev/null | sha256; }
     if [ "$(same "$pkg")" != "$(same "old-$name")" ]; then
@@ -103,7 +103,7 @@ $SSH "$ROUTER" "cd $REMOTE && $BUILD mkdir -p repo/All && cp plugins/net-mgmt/*/
 $SSH "$ROUTER" "tar -czf - -C $REMOTE repo; rm -rf $REMOTE" | tar -xzf - -C "$WORK"
 
 # put FILE KEY MAX-AGE TYPE
-put() { aws s3 cp --only-show-errors --cache-control "max-age=$3" --content-type "$4" "$1" "s3://$BUCKET/$2"; }
+put() { aws s3 cp --only-show-errors --cache-control "max-age=$3" --content-type "$4" "$1" "$DEST/$2"; }
 
 gh api markdown -F text=@README.md -f mode=markdown > "$WORK/readme.html"
 cat tools/page-head.html "$WORK/readme.html" > "$WORK/index.html"
@@ -112,7 +112,7 @@ put "$WORK/index.html" index.html 60 'text/html; charset=utf-8'
 put dhir-os-plugins.conf dhir-os-plugins.conf 60 text/plain
 put dhir-os-plugins.pub dhir-os-plugins.pub 60 text/plain
 
-published=$(aws s3 ls "s3://$BUCKET/repo/All/" | awk '{ print $4 }' | sort)
+published=$(aws s3 ls "$DEST/repo/All/" | awk '{ print $4 }' | sort)
 built=$(cd "$WORK/repo/All" && ls | sort)
 # REINDEX=1 publishes a new index even when no package changed (a new signing key)
 if [ -z "$REINDEX" ] && [ "$published" = "$built" ]; then
@@ -127,6 +127,6 @@ for f in "$WORK"/repo/*; do
     [ -f "$f" ] && put "$f" "repo/$(basename "$f")" 60 application/octet-stream
 done
 for name in $published; do
-    [ -f "$WORK/repo/All/$name" ] || aws s3 rm --only-show-errors "s3://$BUCKET/repo/All/$name"
+    [ -f "$WORK/repo/All/$name" ] || aws s3 rm --only-show-errors "$DEST/repo/All/$name"
 done
 echo "published: $(echo "$built" | tr '\n' ' ')"

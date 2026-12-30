@@ -11,8 +11,8 @@ A package repository for three [OPNsense](https://opnsense.org) plugins:
 On the OPNsense box, from the console (option 8, *Shell*) or SSH, as root, add the repository once:
 
 ```sh
-fetch -o /usr/local/etc/ssl/dhir-os-plugins.pub https://pkgs.dhir.net/dhir-os-plugins.pub
-fetch -o /usr/local/etc/pkg/repos/dhir-os-plugins.conf https://pkgs.dhir.net/dhir-os-plugins.conf
+fetch -o /usr/local/etc/ssl/dhir-os-plugins.pub https://pkgs.dhir.net/os-plugins/dhir-os-plugins.pub
+fetch -o /usr/local/etc/pkg/repos/dhir-os-plugins.conf https://pkgs.dhir.net/os-plugins/dhir-os-plugins.conf
 pkg update
 ```
 
@@ -34,7 +34,7 @@ All three plugins are open source under the BSD 2-Clause license, the same as OP
 
 - `dhir-os-plugins.conf`: the repository definition for `pkg`.
 - `dhir-os-plugins.pub`: the public key the repository index is signed with.
-- `tools/publish.sh`: builds the plugins from their repositories with OPNsense's plugin tooling and publishes them, with their index, to `pkgs.dhir.net`.
-- `CNAME`: makes GitHub redirect the repository's old address, `alokdhir.github.io/os-plugins`, to `pkgs.dhir.net`.
+- `tools/publish.sh`: builds the plugins from their repositories with OPNsense's plugin tooling and publishes them, with their index, to `pkgs.dhir.net/os-plugins`.
+- `CNAME`: makes GitHub redirect the repository's old address, `alokdhir.github.io/os-plugins`, to `pkgs.dhir.net/os-plugins`.
 
 These plugins are not part of OPNsense and are not supported by the OPNsense project. Questions and bugs go to each plugin's repository.
